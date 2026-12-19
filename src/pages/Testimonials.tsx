@@ -1,89 +1,132 @@
-import { useEffect, useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faStar, faQuoteRight, faCircleNotch } from '@fortawesome/free-solid-svg-icons';
-import axios from 'axios';
+import { useEffect, useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faStar, faCircleNotch } from "@fortawesome/free-solid-svg-icons";
+import axios from "axios";
 import { SEO } from "../components/SEO";
+import { PageHeader } from "../components/PageHeader";
+import { useApiTranslation, useLanguage } from "../context/LanguageContext";
+import fallbackTestimonials from "./data.json";
+
+interface TestimonialItem {
+  nama: string;
+  comment: string;
+  jumlahstar: number;
+}
+
+const TestimonialCard = ({ item }: { item: TestimonialItem }) => {
+  const { t } = useLanguage();
+  const translatedComment = useApiTranslation(item.comment);
+
+  return (
+    <article className="enterprise-panel-hover p-5 sm:p-6 flex flex-col justify-between space-y-5">
+      <div className="space-y-4">
+        <div className="flex gap-1" aria-label={`Rating: ${item.jumlahstar} / 5`}>
+          {[...Array(5)].map((_, i) => (
+            <FontAwesomeIcon
+              key={i}
+              icon={faStar}
+              className={`text-xs ${i < item.jumlahstar ? "text-amber-400" : "text-slate-700"}`}
+              aria-hidden="true"
+            />
+          ))}
+        </div>
+
+        <blockquote className="text-slate-200 text-sm sm:text-base leading-relaxed">
+          &ldquo;{translatedComment}&rdquo;
+        </blockquote>
+      </div>
+
+      <div className="flex items-center gap-3 pt-4 border-t border-white/[0.07]">
+        <div className="w-9 h-9 rounded-lg bg-white/[0.08] border border-white/15 flex items-center justify-center text-white font-bold text-xs shrink-0">
+          {item.nama.charAt(0).toUpperCase()}
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold text-white truncate">{item.nama}</h2>
+          <p className="text-xs text-slate-400">{t("Klien & Kolaborator", "Client & Collaborator")}</p>
+        </div>
+      </div>
+    </article>
+  );
+};
 
 export const Testimonials = () => {
-  const [testimonials, setTestimonials] = useState<any[]>([]);
+  const { t } = useLanguage();
+  const [testimonials, setTestimonials] = useState<TestimonialItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     axios
-      .get('data.json')
+      .get<TestimonialItem[]>("/data.json")
       .then((response) => {
-        setTestimonials(response.data);
+        if (Array.isArray(response.data)) {
+          setTestimonials(response.data);
+        } else {
+          setTestimonials(fallbackTestimonials);
+        }
         setLoading(false);
       })
-      .catch((error) => {
-        console.error(error);
+      .catch(() => {
+        setTestimonials(fallbackTestimonials);
         setLoading(false);
       });
   }, []);
 
+  const averageRating =
+    testimonials.length > 0
+      ? (
+          testimonials.reduce((acc, item) => acc + item.jumlahstar, 0) / testimonials.length
+        ).toFixed(1)
+      : "5.0";
+
   return (
     <>
-      <SEO 
-        title="Testimonials | AgungDev" 
-        description="Apa kata klien dan kolaborator tentang kinerja, hasil proyek, dan dedikasi AgungDev."
-        url="https://agungwandev.com/testimonials"
+      <SEO
+        title={t("Testimoni | AgungDev", "Testimonials | AgungDev")}
+        description={t(
+          "Ulasan klien dan kolaborator tentang kinerja dan hasil proyek bersama AgungDev.",
+          "Client and collaborator reviews on project delivery with AgungDev."
+        )}
+        url="https://www.agungwandev.com/testimonials"
       />
-      <section className="max-w-7xl mx-auto px-4 py-8" aria-labelledby="testimonial-heading">
-        <div className="text-center mb-16 space-y-4">
-          <h1 id="testimonial-heading" className="text-4xl md:text-5xl font-bold text-white tracking-tight">
-            Client <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-500">Stories</span>
-          </h1>
-          <p className="text-slate-400 max-w-2xl mx-auto text-lg">
-            Pengalaman nyata dari mereka yang telah berkolaborasi dalam semesta digital kami.
-          </p>
-        </div>
+      <section className="max-w-6xl mx-auto space-y-8" aria-labelledby="testimonial-heading">
+        <PageHeader
+          label={t("Ulasan", "Reviews")}
+          title={t("Testimoni & Kerja Sama", "Testimonials")}
+          subtitle={t(
+            "Masukan dari rekan dan klien yang pernah bekerja sama dalam pembuatan situs web maupun aplikasi.",
+            "Feedback from collaborators and clients across web and application projects."
+          )}
+          headingId="testimonial-heading"
+        />
 
-        {loading ? (
-          <div className="flex justify-center items-center h-64" aria-label="Loading testimonials">
-             <FontAwesomeIcon icon={faCircleNotch} className="text-4xl text-cyan-500 animate-spin" aria-hidden="true" />
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {testimonials.map((item, index) => (
-              <article
-                key={index}
-                className="group relative flex flex-col p-8 bg-black/40 backdrop-blur-xl border border-white/10 rounded-3xl hover:border-cyan-500/40 transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_10px_40px_-10px_rgba(6,182,212,0.15)]"
-              >
-                <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/5 to-transparent opacity-0 group-hover:opacity-100 rounded-3xl transition-opacity duration-500"></div>
-                
-                <div className="absolute top-6 right-8 text-slate-800 group-hover:text-cyan-500/20 transition-colors duration-500">
-                  <FontAwesomeIcon icon={faQuoteRight} className="text-6xl transform rotate-12" aria-hidden="true" />
-                </div>
-
-                <div className="flex gap-1 mb-6 relative z-10" aria-label={`Rating: ${item.jumlahstar} out of 5 stars`}>
-                  {[...Array(5)].map((_, i) => (
-                    <FontAwesomeIcon
-                      key={i}
-                      icon={faStar}
-                      className={`text-sm ${
-                        i < item.jumlahstar ? 'text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]' : 'text-slate-800'
-                      }`}
-                      aria-hidden="true"
-                    />
+        {!loading && testimonials.length > 0 && (
+          <div className="enterprise-grid-shell grid grid-cols-2 gap-px">
+            <div className="enterprise-grid-cell p-5 flex items-center gap-3">
+              <span className="font-bold text-2xl sm:text-3xl text-white">{averageRating}</span>
+              <div>
+                <div className="flex items-center gap-1 text-amber-400">
+                  {[...Array(5)].map((_, idx) => (
+                    <FontAwesomeIcon key={idx} icon={faStar} className="text-[11px]" aria-hidden="true" />
                   ))}
                 </div>
+                <span className="text-xs text-slate-400">{t("Rata-Rata", "Average")}</span>
+              </div>
+            </div>
+            <div className="enterprise-grid-cell p-5 flex flex-col justify-center">
+              <div className="font-bold text-2xl sm:text-3xl text-white">{testimonials.length}</div>
+              <div className="text-xs text-slate-400">{t("Total Ulasan", "Total Reviews")}</div>
+            </div>
+          </div>
+        )}
 
-                <blockquote className="text-slate-300 leading-relaxed mb-8 relative z-10 flex-grow font-light italic">
-                  "{item.comment}"
-                </blockquote>
-
-                <div className="flex items-center gap-4 mt-auto border-t border-white/5 pt-6 relative z-10">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 p-[2px] shadow-lg">
-                      <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-white font-bold text-lg">
-                          {item.nama.charAt(0).toUpperCase()}
-                      </div>
-                  </div>
-                  <div>
-                    <h4 className="text-white font-bold tracking-wide group-hover:text-cyan-400 transition-colors">{item.nama}</h4>
-                    <p className="text-slate-500 text-xs uppercase tracking-wider font-semibold">Verified Client</p>
-                  </div>
-                </div>
-              </article>
+        {loading ? (
+          <div className="flex justify-center items-center h-64" aria-label={t("Memuat testimoni", "Loading reviews")}>
+            <FontAwesomeIcon icon={faCircleNotch} className="text-3xl text-slate-400 animate-spin" aria-hidden="true" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {testimonials.map((item, index) => (
+              <TestimonialCard key={`${item.nama}-${index}`} item={item} />
             ))}
           </div>
         )}

@@ -1,312 +1,561 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, Suspense, lazy } from "react";
 import { Link, useLocation, Outlet } from "react-router-dom";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Stars, Float, PerspectiveCamera } from "@react-three/drei";
-import * as THREE from "three";
-import '@fortawesome/fontawesome-free/css/all.min.css';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faDownload, faTimes } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faBars,
+  faCode,
+  faCommentDots,
+  faCube,
+  faEnvelope,
+  faGamepad,
+  faGraduationCap,
+  faHouse,
+  faLanguage,
+  faLayerGroup,
+  faSearch,
+  faShieldHalved,
+  faTimes,
+} from "@fortawesome/free-solid-svg-icons";
+import InstallPWA from "../components/InstallPWA";
+import { CommandPalette } from "../components/CommandPalette";
+import { LandscapePrompt } from "../components/LandscapePrompt";
+import type { SpaceTargetId } from "../components/SpaceUniverse";
+import { useLanguage } from "../context/LanguageContext";
+import { DEVELOPER_PROFILE } from "../data/projects";
 
-const BlackHole = () => {
-  const diskRef = useRef<THREE.Points>(null!);
-  const glowRef = useRef<THREE.Mesh>(null!);
-  const particlesCount = 2000;
-  const positions = useMemo(() => {
-    const pos = new Float32Array(particlesCount * 3);
-    for (let i = 0; i < particlesCount; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const radius = 1.4 + Math.random() * 3.5;
-      const spread = (Math.random() - 0.5) * 0.3;
-      pos[i * 3] = Math.cos(angle) * radius;
-      pos[i * 3 + 1] = spread * (radius * 0.2);
-      pos[i * 3 + 2] = Math.sin(angle) * radius;
-    }
-    return pos;
-  }, []);
-
-  useFrame((state) => {
-    const time = state.clock.getElapsedTime();
-    if (diskRef.current) {
-      diskRef.current.rotation.y = -time * 0.3;
-    }
-    if (glowRef.current) {
-      glowRef.current.scale.setScalar(1 + Math.sin(time * 1.5) * 0.03);
-    }
-  });
-
-  return (
-    <group position={[0, 0, -8]} rotation={[0.5, 0, 0]}>
-      <mesh>
-        <sphereGeometry args={[1.2, 64, 64]} />
-        <meshBasicMaterial color="#000000" />
-      </mesh>
-      <mesh ref={glowRef} scale={1.1}>
-        <sphereGeometry args={[1.22, 64, 64]} />
-        <meshBasicMaterial color="#f59e0b" transparent opacity={0.25} blending={THREE.AdditiveBlending} side={THREE.BackSide} />
-      </mesh>
-      <points ref={diskRef}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" count={particlesCount} array={positions} itemSize={3} />
-        </bufferGeometry>
-        <pointsMaterial size={0.03} color="#fb923c" transparent opacity={0.6} blending={THREE.AdditiveBlending} depthWrite={false} />
-      </points>
-    </group>
-  );
-};
-
-const NebulaGalaxy = ({ position, colors, size, rotationSpeed, opacity = 0.5 }: { position: [number, number, number], colors: [string, string], size: number, rotationSpeed: number, opacity?: number }) => {
-  const ref = useRef<THREE.Points>(null!);
-  const parameters = { count: 4000, radius: size, branches: 4, spin: 1.2, randomness: 0.6, randomnessPower: 2.5 };
-
-  const { positions, outputColors } = useMemo(() => {
-    const positions = new Float32Array(parameters.count * 3);
-    const outputColors = new Float32Array(parameters.count * 3);
-    const colorInside = new THREE.Color(colors[0]);
-    const colorOutside = new THREE.Color(colors[1]);
-
-    for (let i = 0; i < parameters.count; i++) {
-      const i3 = i * 3;
-      const radius = Math.random() * parameters.radius;
-      const spinAngle = radius * parameters.spin;
-      const branchAngle = ((i % parameters.branches) / parameters.branches) * Math.PI * 2;
-      const randomX = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
-      const randomY = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
-      const randomZ = Math.pow(Math.random(), parameters.randomnessPower) * (Math.random() < 0.5 ? 1 : -1) * parameters.randomness * radius;
-
-      positions[i3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
-      positions[i3 + 1] = randomY * (radius * 0.4);
-      positions[i3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ;
-
-      const mixedColor = colorInside.clone();
-      mixedColor.lerp(colorOutside, radius / parameters.radius);
-      outputColors[i3] = mixedColor.r;
-      outputColors[i3 + 1] = mixedColor.g;
-      outputColors[i3 + 2] = mixedColor.b;
-    }
-    return { positions, outputColors };
-  }, [colors, size]);
-
-  useFrame((state) => {
-    if (ref.current) ref.current.rotation.y = state.clock.getElapsedTime() * rotationSpeed;
-  });
-
-  return (
-    <group position={position} rotation={[Math.random() * 0.5, Math.random() * 0.5, Math.random() * 0.5]}>
-      <points ref={ref}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" count={parameters.count} array={positions} itemSize={3} />
-          <bufferAttribute attach="attributes-color" count={parameters.count} array={outputColors} itemSize={3} />
-        </bufferGeometry>
-        <pointsMaterial size={0.06} vertexColors blending={THREE.AdditiveBlending} depthWrite={false} transparent opacity={opacity} sizeAttenuation={true} />
-      </points>
-    </group>
-  );
-};
-
-const UniverseScene = () => {
-  return (
-    <div className="fixed inset-0 z-0 pointer-events-none w-full h-full bg-black">
-      <Canvas dpr={[1, 2]} gl={{ antialias: false, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: "low-power" }}>
-        <PerspectiveCamera makeDefault position={[0, 0, 10]} fov={55} />
-        <color attach="background" args={['#050505']} />
-        <Stars radius={300} depth={100} count={4000} factor={4} saturation={1} fade speed={0.2} />
-        <BlackHole />
-        <Float speed={1.5} rotationIntensity={0.2} floatIntensity={0.8}>
-          <NebulaGalaxy position={[12, 5, -15]} colors={["#06b6d4", "#1e3a8a"]} size={8} rotationSpeed={0.02} opacity={0.6} />
-          <NebulaGalaxy position={[-15, -6, -20]} colors={["#d946ef", "#4c1d95"]} size={10} rotationSpeed={0.015} opacity={0.5} />
-          <NebulaGalaxy position={[18, -12, -25]} colors={["#f59e0b", "#7c2d12"]} size={7} rotationSpeed={0.03} opacity={0.4} />
-          <NebulaGalaxy position={[-10, 12, -30]} colors={["#10b981", "#064e3b"]} size={9} rotationSpeed={0.025} opacity={0.5} />
-          <NebulaGalaxy position={[0, -20, -35]} colors={["#3b82f6", "#1d4ed8"]} size={12} rotationSpeed={0.01} opacity={0.3} />
-          <NebulaGalaxy position={[25, 10, -40]} colors={["#ec4899", "#831843"]} size={15} rotationSpeed={0.01} opacity={0.4} />
-          <NebulaGalaxy position={[-25, 0, -30]} colors={["#6366f1", "#312e81"]} size={6} rotationSpeed={0.04} opacity={0.6} />
-          <NebulaGalaxy position={[5, 15, -25]} colors={["#f43f5e", "#881337"]} size={5} rotationSpeed={0.05} opacity={0.5} />
-        </Float>
-        <fog attach="fog" args={['#000000', 15, 60]} />
-      </Canvas>
-    </div>
-  );
-};
-
-const InstallPWA = () => {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setIsVisible(true);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-
-  const handleInstall = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      setDeferredPrompt(null);
-      setIsVisible(false);
-    }
-  };
-
-  const handleDismiss = () => setIsVisible(false);
-
-  if (!isVisible) return null;
-
-  return (
-    <div className="fixed bottom-4 right-4 z-50 animate-fade-in-up">
-      <div className="bg-slate-800/80 backdrop-blur-md border border-white/10 rounded-xl shadow-2xl p-4 max-w-xs flex items-center gap-4">
-        <div className="flex-grow">
-          <p className="text-white font-bold text-sm">Install Aplikasi Ini</p>
-          <p className="text-slate-400 text-xs">Akses lebih cepat dari layar utama Anda.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={handleInstall} className="w-10 h-10 flex items-center justify-center bg-cyan-500 text-white rounded-full hover:bg-cyan-400 transition-colors shadow-[0_0_15px_rgba(6,182,212,0.4)]" aria-label="Install App">
-            <FontAwesomeIcon icon={faDownload} />
-          </button>
-          <button onClick={handleDismiss} className="w-8 h-8 flex items-center justify-center bg-slate-700/50 text-slate-400 rounded-full hover:bg-slate-600/50 transition-colors" aria-label="Dismiss">
-            <FontAwesomeIcon icon={faTimes} className="text-xs" />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
+// Lazy-load 3D Space background after initial paint for ultra-fast LCP & PageSpeed!
+const SpaceUniverse = lazy(() =>
+  import("../components/SpaceUniverse").then((m) => ({ default: m.SpaceUniverse }))
+);
 
 const Layout = () => {
+  const { lang, toggleLang, t } = useLanguage();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [exploreMode, setExploreMode] = useState(false);
+  const [spaceTarget, setSpaceTarget] = useState<SpaceTargetId>("overview");
+  const [hideSpaceHud, setHideSpaceHud] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [mountSpace3D, setMountSpace3D] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(() => setMountSpace3D(true), { timeout: 600 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => setMountSpace3D(true), 180);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const spaceTargets: { id: SpaceTargetId; label: string }[] = useMemo(
+    () => [
+      { id: "overview", label: t("Sistem Penuh", "Overview") },
+      { id: "blackhole", label: "Black Hole" },
+      { id: "gasgiant", label: t("Planet Bercincin", "Ringed Planet") },
+      { id: "exoearth", label: "Exo-Earth" },
+      { id: "asteroids", label: t("Sabuk Asteroid", "Asteroid Belt") },
+    ],
+    [t]
+  );
+
+  const navItems = useMemo(
+    () => [
+      { to: "/", label: t("Beranda", "Home"), icon: faHouse },
+      { to: "/room", label: t("Jelajahi Kamar", "Explore Room"), icon: faCube },
+      { to: "/projects", label: t("Proyek", "Projects"), icon: faLayerGroup },
+      { to: "/skills", label: t("Keahlian", "Skills"), icon: faCode },
+      { to: "/education", label: t("Pendidikan", "Education"), icon: faGraduationCap },
+      { to: "/testimonials", label: t("Testimoni", "Testimonials"), icon: faCommentDots },
+      { to: "/contact", label: t("Kontak", "Contact"), icon: faEnvelope },
+    ],
+    [t]
+  );
+
+  const mobileDockItems = useMemo(
+    () => [
+      { to: "/", label: t("Beranda", "Home"), icon: faHouse },
+      { to: "/room", label: t("Kamar", "Room"), icon: faCube },
+      { to: "/projects", label: t("Proyek", "Projects"), icon: faLayerGroup },
+      { to: "/contact", label: t("Kontak", "Contact"), icon: faEnvelope },
+    ],
+    [t]
+  );
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 16);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   useEffect(() => {
+    const handleExploreEvent = () => {
+      setExploreMode((prev) => !prev);
+      setSpaceTarget("overview");
+      setHideSpaceHud(false);
+    };
+    window.addEventListener("agungdev:toggle-space", handleExploreEvent);
+    return () => window.removeEventListener("agungdev:toggle-space", handleExploreEvent);
+  }, []);
+
+  useEffect(() => {
     setIsMenuOpen(false);
+    setExploreMode(false);
+    setSpaceTarget("overview");
     window.scrollTo(0, 0);
   }, [location]);
 
   useEffect(() => {
-    if (isMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = isMenuOpen || isCommandOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [isMenuOpen]);
+  }, [isCommandOpen, isMenuOpen]);
 
   useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsMenuOpen(false);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsCommandOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        if (isMenuOpen) setIsMenuOpen(false);
+        if (exploreMode) setExploreMode(false);
+      }
     };
-    if (isMenuOpen) window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [isMenuOpen]);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [exploreMode, isMenuOpen]);
+
+  const currentYear = new Date().getFullYear();
+  const isRoomPage = location.pathname === "/room";
+
+  if (isRoomPage) {
+    return (
+      <div className="min-h-dvh-safe bg-[#05070e] text-slate-200 font-sans relative">
+        <Outlet />
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-transparent text-slate-200 font-sans selection:bg-cyan-500 selection:text-white overflow-x-hidden relative">
-      <a href="#main-content" className="sr-only focus:not-sr-only fixed top-4 left-4 z-50 bg-cyan-600 text-white px-6 py-3 rounded-lg focus:outline-none focus:ring-4 focus:ring-cyan-400">Skip to main content</a>
+    <div className="min-h-dvh-safe flex flex-col bg-[#03050a] text-slate-200 font-sans selection:bg-sky-500/30 selection:text-white overflow-x-hidden relative">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only fixed top-4 left-4 z-50 bg-white text-slate-950 font-semibold px-5 py-2.5 rounded-lg"
+      >
+        {t("Langsung ke konten utama", "Skip to main content")}
+      </a>
 
-      <UniverseScene />
+      {/* Deferred Interactive 3D Space Scene (zero blocking on FCP/LCP) */}
+      {(mountSpace3D || exploreMode) && (
+        <Suspense fallback={null}>
+          <SpaceUniverse exploreMode={exploreMode} targetId={spaceTarget} />
+        </Suspense>
+      )}
 
-      <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out px-4 md:px-0 py-4 ${scrolled ? "py-2" : "py-4"}`}>
-        <div className={`mx-auto max-w-5xl transition-all duration-300 ${scrolled ? "bg-black/40 backdrop-blur-md border border-white/5 shadow-2xl rounded-full px-6 py-2" : "bg-transparent px-6 py-4"} flex justify-between items-center`}>
-          <Link to="/" className="text-xl md:text-2xl font-bold tracking-tighter hover:text-cyan-400 transition-colors flex items-center gap-2 group">
-            <span className="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 bg-clip-text text-transparent group-hover:from-cyan-300 group-hover:to-purple-400">
-              AgungDev
-            </span>
-            <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse shadow-[0_0_10px_#06b6d4]"></span>
-          </Link>
+      {/* Explore Space Mode Floating Controls + Mobile Landscape Advisor */}
+      {exploreMode && (
+        <>
+          <LandscapePrompt contextLabelId="Ruang 3D" contextLabelEn="3D Space" />
 
-          <nav className="hidden md:flex space-x-8" aria-label="Primary navigation">
-            <NavLink to="/" icon="home" label="Home" active={location.pathname === "/"} />
-            <NavLink to="/projects" icon="code" label="Projects" active={location.pathname === "/projects"} />
-            <NavLink to="/contact" icon="envelope" label="Contact" active={location.pathname === "/contact"} />
-          </nav>
+          <div className="fixed safe-hud-top z-50 flex justify-center pointer-events-none">
+            <div className="pointer-events-auto enterprise-panel px-3.5 py-2 flex items-center gap-2.5 shadow-2xl">
+              {!hideSpaceHud && (
+                <span className="text-xs sm:text-sm text-slate-200 hidden sm:inline">
+                  {t(
+                    "Jelajah 3D — Geser untuk putar, cubit/gulir untuk zoom",
+                    "3D View — Drag to orbit, pinch/scroll to zoom"
+                  )}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setHideSpaceHud((prev) => !prev)}
+                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 text-xs font-medium transition-colors"
+              >
+                {hideSpaceHud ? t("Tampilkan Panel", "Show Panel") : t("Sembunyikan", "Hide")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExploreMode(false);
+                  setHideSpaceHud(false);
+                  setSpaceTarget("overview");
+                }}
+                className="px-3.5 py-1.5 rounded-lg bg-white text-slate-950 hover:bg-slate-200 text-xs font-semibold transition-colors"
+              >
+                {t("Kembali", "Back")}
+              </button>
+            </div>
+          </div>
 
-          <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="md:hidden text-slate-300 hover:text-white focus:outline-none p-2"
-            aria-label={`${isMenuOpen ? "Close" : "Open"} menu`}
-            aria-expanded={isMenuOpen}
-            aria-controls="mobile-menu"
-          >
-            <i className={`fas ${isMenuOpen ? "fa-times" : "fa-bars"} text-xl transition-transform duration-300 ${isMenuOpen ? "rotate-90" : ""}`}></i>
-          </button>
-        </div>
-      </header>
+          {!hideSpaceHud && (
+            <div className="fixed safe-hud-bottom z-50 flex justify-center pointer-events-none">
+              <div className="pointer-events-auto enterprise-panel p-1.5 max-w-full overflow-x-auto no-scrollbar shadow-2xl">
+                <div className="flex items-center gap-1">
+                  {spaceTargets.map((target) => {
+                    const active = spaceTarget === target.id;
+                    return (
+                      <button
+                        key={target.id}
+                        type="button"
+                        onClick={() => setSpaceTarget(target.id)}
+                        className={`px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
+                          active
+                            ? "bg-white text-slate-950 font-semibold"
+                            : "text-slate-300 hover:text-white hover:bg-white/[0.06]"
+                        }`}
+                      >
+                        {target.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
+      {/* Clean Minimal Header */}
+      {!exploreMode && (
+        <header
+          className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+            scrolled
+              ? "bg-[#040711]/90 backdrop-blur-xl border-b border-white/[0.08]"
+              : "bg-[#040711]/45 backdrop-blur-sm border-b border-white/[0.05]"
+          }`}
+          style={{ paddingTop: "env(safe-area-inset-top)" }}
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+            <Link
+              to="/"
+              className="flex items-center gap-2.5 group shrink-0"
+              aria-label={t("AgungDev Beranda", "AgungDev Home")}
+            >
+              <img
+                src="/images/agung-portrait.jpg"
+                alt="AgungDev"
+                width="30"
+                height="30"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-white/20"
+              />
+              <span className="text-base sm:text-lg font-bold tracking-tight text-white group-hover:text-sky-300 transition-colors">
+                AgungDev
+              </span>
+            </Link>
+
+            <nav className="hidden lg:flex items-center gap-1" aria-label={t("Navigasi Utama", "Main Navigation")}>
+              {navItems.map((item) => {
+                const active = location.pathname === item.to;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={`px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors ${
+                      active
+                        ? "bg-white/[0.1] text-white"
+                        : "text-slate-300 hover:text-white hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-mono font-semibold text-slate-200 hover:text-white transition-colors"
+                title={t("Ganti Bahasa (Indonesia / English)", "Switch Language (Indonesian / English)")}
+                aria-label={t("Ganti Bahasa", "Switch Language")}
+              >
+                <FontAwesomeIcon icon={faLanguage} className="text-sky-300 text-xs" aria-hidden="true" />
+                <span>{lang.toUpperCase()}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsCommandOpen(true)}
+                className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-300 hover:text-white transition-colors"
+                aria-label={t("Buka pencarian cepat", "Open quick search")}
+              >
+                <FontAwesomeIcon icon={faSearch} className="text-[11px]" aria-hidden="true" />
+                <span className="hidden md:inline">{t("Cari", "Search")}</span>
+                <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-white/[0.07] text-[10px] font-mono text-slate-300">
+                  Ctrl K
+                </kbd>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                className="hidden sm:flex lg:hidden w-9 h-9 rounded-lg bg-white/[0.05] border border-white/10 text-slate-200 items-center justify-center"
+                aria-label={isMenuOpen ? t("Tutup menu", "Close menu") : t("Buka menu", "Open menu")}
+                aria-expanded={isMenuOpen}
+                aria-controls="mobile-menu"
+              >
+                <FontAwesomeIcon icon={isMenuOpen ? faTimes : faBars} className="text-sm" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
+
+      {/* Fullscreen Mobile Menu Drawer */}
       <div
         id="mobile-menu"
-        className={`fixed inset-0 z-40 bg-black/90 backdrop-blur-2xl transition-all duration-500 flex flex-col justify-center items-center gap-8 ${isMenuOpen ? "opacity-100 visible translate-y-0" : "opacity-0 invisible -translate-y-10"}`}
+        className={`fixed inset-0 z-50 bg-[#03050a]/95 backdrop-blur-2xl transition-all duration-300 flex flex-col justify-center px-5 ${
+          isMenuOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
+        }`}
         role="dialog"
         aria-modal="true"
-        aria-label="Site navigation"
+        aria-label={t("Menu navigasi", "Navigation menu")}
       >
-        <MobileLink to="/" onClick={() => setIsMenuOpen(false)}>Home</MobileLink>
-        <MobileLink to="/projects" onClick={() => setIsMenuOpen(false)}>Projects</MobileLink>
-        <MobileLink to="/contact" onClick={() => setIsMenuOpen(false)}>Contact</MobileLink>
-        <MobileLink to="/privacy" onClick={() => setIsMenuOpen(false)}>Privacy</MobileLink>
-        <div className="absolute bottom-10 text-slate-500 text-sm">AgungDev Portfolio &copy; 2024</div>
+        <div className="max-w-sm w-full mx-auto space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-xs uppercase tracking-wider text-slate-400">
+              {t("Navigasi", "Navigation")}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="px-3 py-1.5 rounded-lg bg-white/[0.08] text-xs font-mono font-semibold text-sky-300"
+              >
+                {lang === "id" ? "ID → EN" : "EN → ID"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMenuOpen(false)}
+                className="px-3 py-1.5 rounded-lg bg-white/[0.08] text-xs font-medium text-slate-200"
+              >
+                {t("Tutup", "Close")}
+              </button>
+            </div>
+          </div>
+          <div className="enterprise-grid-shell grid grid-cols-2 gap-px">
+            {[
+              ...navItems,
+              { to: "/hobbies", label: t("Hobi & Minat", "Hobbies"), icon: faGamepad },
+              { to: "/privacy", label: t("Privasi", "Privacy"), icon: faShieldHalved },
+            ].map((item) => {
+              const active = location.pathname === item.to;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setIsMenuOpen(false)}
+                  className={`enterprise-grid-cell p-4 flex flex-col justify-between gap-3 transition-colors ${
+                    active ? "bg-white text-slate-950" : "hover:bg-white/[0.06] text-slate-200"
+                  }`}
+                >
+                  <FontAwesomeIcon
+                    icon={item.icon}
+                    className={`text-base ${active ? "text-slate-950" : "text-sky-300"}`}
+                    aria-hidden="true"
+                  />
+                  <span className="text-sm font-semibold">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
-      <main id="main-content" role="main" className="relative z-10 container mx-auto px-6 pt-32 pb-20 min-h-[85vh]">
-        <div className="animate-fade-in-up">
-          <Outlet />
-        </div>
-      </main>
+      {/* Main Content */}
+      {!exploreMode && (
+        <>
+          <main
+            id="main-content"
+            role="main"
+            className="relative z-10 flex-grow container mx-auto max-w-6xl px-4 sm:px-6 pt-24 md:pt-28 pb-24 md:pb-20"
+          >
+            <div className="animate-fade-in-up">
+              <Outlet />
+            </div>
+          </main>
 
-      <footer className="relative z-10 border-t border-white/5 bg-black/30 backdrop-blur-sm mt-auto">
-        <div className="container mx-auto px-6 py-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="text-slate-500 text-sm">
-            © 2024 <span className="text-slate-300 font-semibold">AgungDev</span>. All rights reserved.
-          </div>
-          <div className="flex space-x-6">
-            <SocialIcon href="#" icon="github" label="GitHub" />
-            <SocialIcon href="#" icon="linkedin" label="LinkedIn" />
-            <SocialIcon href="#" icon="instagram" label="Instagram" />
-          </div>
-        </div>
-      </footer>
+          <footer className="relative z-10 border-t border-white/[0.08] bg-[#040711]/85 backdrop-blur-md mt-auto pb-20 md:pb-0">
+            <div className="container mx-auto max-w-6xl px-4 sm:px-6 py-10">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-white/[0.07]">
+                <div className="md:col-span-5 space-y-2.5">
+                  <div className="font-bold text-white text-base">AgungDev</div>
+                  <p className="text-slate-400 text-sm leading-relaxed max-w-sm">
+                    {t(
+                      "Web & Android Developer dari Bali. Pengembang ",
+                      "Web & Android Developer based in Bali. Creator of "
+                    )}
+                    <a
+                      href={DEVELOPER_PROFILE.playStoreUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-slate-200 underline decoration-white/25 hover:text-sky-300"
+                    >
+                      Game Reaper
+                    </a>
+                    {t(" (Agung Softworks) dan sejumlah platform web.", " (Agung Softworks) and web applications.")}
+                  </p>
+                </div>
 
-      <InstallPWA />
+                <div className="md:col-span-4 grid grid-cols-2 gap-4 text-sm">
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      {t("Halaman", "Pages")}
+                    </p>
+                    <ul className="space-y-1.5 text-slate-400">
+                      <li>
+                        <Link to="/room" className="hover:text-white transition-colors">
+                          {t("Jelajahi Kamar", "Explore Room")}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/projects" className="hover:text-white transition-colors">
+                          {t("Proyek", "Projects")}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/skills" className="hover:text-white transition-colors">
+                          {t("Keahlian", "Skills")}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/education" className="hover:text-white transition-colors">
+                          {t("Pendidikan", "Education")}
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      {t("Lainnya", "More")}
+                    </p>
+                    <ul className="space-y-1.5 text-slate-400">
+                      <li>
+                        <Link to="/testimonials" className="hover:text-white transition-colors">
+                          {t("Testimoni", "Testimonials")}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/hobbies" className="hover:text-white transition-colors">
+                          {t("Hobi", "Hobbies")}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/privacy" className="hover:text-white transition-colors">
+                          {t("Privasi", "Privacy")}
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="md:col-span-3 space-y-2 text-sm">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    {t("Kontak", "Contact")}
+                  </p>
+                  <ul className="space-y-1.5 text-slate-300 font-mono text-xs">
+                    <li>
+                      <a
+                        href={DEVELOPER_PROFILE.playStoreUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-sky-300 transition-colors"
+                      >
+                        Google Play · Game Reaper
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href={DEVELOPER_PROFILE.instagramUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-sky-300 transition-colors"
+                      >
+                        instagram.com/agungeka_22
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href={DEVELOPER_PROFILE.tiktokUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-sky-300 transition-colors"
+                      >
+                        tiktok.com/{DEVELOPER_PROFILE.tiktokHandle}
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href={`mailto:${DEVELOPER_PROFILE.email}`}
+                        className="hover:text-sky-300 transition-colors"
+                      >
+                        {DEVELOPER_PROFILE.email}
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="pt-6 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+                <span>&copy; {currentYear} AgungDev — {DEVELOPER_PROFILE.location}.</span>
+                <span>All rights reserved.</span>
+              </div>
+            </div>
+          </footer>
+
+          {/* Mobile Thumb-Friendly Bottom Dock (48px+ WCAG & iPhone Home Bar safe-area ready) */}
+          <nav
+            className="md:hidden fixed safe-dock-bottom z-40 enterprise-grid-shell bg-white/[0.1] shadow-2xl"
+            aria-label={t("Navigasi cepat mobile", "Mobile quick navigation")}
+          >
+            <div className="grid grid-cols-5 gap-px">
+              {mobileDockItems.map((item) => {
+                const active = location.pathname === item.to;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={`min-h-[50px] flex flex-col items-center justify-center py-2 text-[10px] font-medium transition-colors ${
+                      active
+                        ? "bg-white text-slate-950 font-semibold"
+                        : "bg-[#070b14]/90 backdrop-blur-xl text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    <FontAwesomeIcon icon={item.icon} className="text-xs mb-0.5" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setIsMenuOpen(true)}
+                className="min-h-[50px] flex flex-col items-center justify-center py-2 text-[10px] font-medium bg-[#070b14]/90 backdrop-blur-xl text-slate-300 hover:text-white"
+              >
+                <FontAwesomeIcon icon={faBars} className="text-xs mb-0.5" aria-hidden="true" />
+                <span>Menu</span>
+              </button>
+            </div>
+          </nav>
+
+          <InstallPWA />
+        </>
+      )}
+
+      <CommandPalette
+        isOpen={isCommandOpen}
+        onClose={() => setIsCommandOpen(false)}
+        exploreMode={exploreMode}
+        onToggleExploreMode={() => setExploreMode((prev) => !prev)}
+      />
     </div>
   );
 };
-
-const NavLink = ({ to, icon, label, active }: { to: string; icon: string; label: string; active: boolean }) => (
-  <Link
-    to={to}
-    className={`relative group flex items-center gap-2 text-sm font-medium transition-colors ${active ? "text-cyan-400" : "text-slate-400 hover:text-white"}`}
-  >
-    <i className={`fas fa-${icon} text-xs`}></i>
-    {label}
-    <span className={`absolute -bottom-1 left-0 h-[2px] bg-cyan-400 shadow-[0_0_8px_#22d3ee] transition-all duration-300 ${active ? "w-full" : "w-0 group-hover:w-full"}`}></span>
-  </Link>
-);
-
-const MobileLink = ({ to, children, onClick }: { to: string; children: React.ReactNode; onClick: () => void }) => (
-  <Link to={to} onClick={onClick} className="text-3xl font-bold text-slate-300 hover:text-cyan-400 hover:scale-110 transition-all duration-300">
-    {children}
-  </Link>
-);
-
-const SocialIcon = ({ href, icon, label }: { href: string; icon: string; label: string }) => (
-  <a
-    href={href}
-    target="_blank"
-    rel="noreferrer"
-    className="w-10 h-10 rounded-full bg-slate-900/80 border border-slate-800 flex items-center justify-center text-slate-400 hover:bg-cyan-500 hover:text-white hover:border-cyan-400 transition-all duration-300 hover:-translate-y-1"
-    aria-label={`Visit AgungDev on ${label}`}
-  >
-    <i className={`fab fa-${icon}`}></i>
-  </a>
-);
 
 export default Layout;

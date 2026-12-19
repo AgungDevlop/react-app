@@ -11,6 +11,14 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*
+!.env.example
+
+# Local reference media & raw capture assets (never push to public repo)
+*.mp4
+Avatar/
+4f1e1019-03b9-4b12-a57a-e2342586ec88.jpg
 
 # Editor directories and files
 .vscode/*

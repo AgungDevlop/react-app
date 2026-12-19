@@ -1,46 +1,62 @@
+import type { ReactNode } from "react";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faShieldAlt, faUserSecret, faLock, faServer } from "@fortawesome/free-solid-svg-icons";
+import { faUserSecret, faLock, faServer } from "@fortawesome/free-solid-svg-icons";
 import { SEO } from "../components/SEO";
+import { PageHeader } from "../components/PageHeader";
+import { useLanguage } from "../context/LanguageContext";
 
 const Privacy = () => {
+  const { t } = useLanguage();
+
   return (
     <>
-      <SEO 
-        title="Privacy Policy | AgungDev" 
-        description="Kebijakan privasi AgungDev mengenai pengumpulan data, keamanan, dan penggunaan informasi pengguna."
-        url="https://agungwandev.com/privacy"
+      <SEO
+        title={t("Kebijakan Privasi | AgungDev", "Privacy Policy | AgungDev")}
+        description={t(
+          "Kebijakan privasi AgungDev mengenai pengelolaan data dan keamanan kunjungan Anda.",
+          "AgungDev privacy policy regarding data handling and visitor security."
+        )}
+        url="https://www.agungwandev.com/privacy"
       />
-      <section className="max-w-4xl mx-auto px-4" aria-labelledby="privacy-heading">
-        <div className="bg-black/50 backdrop-blur-xl border border-white/10 p-8 md:p-12 rounded-3xl shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 blur-[100px] rounded-full pointer-events-none"></div>
-          
-          <div className="flex items-center gap-6 mb-10 border-b border-white/10 pb-8 relative z-10">
-            <div className="w-16 h-16 rounded-2xl bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30 shadow-[0_0_15px_rgba(6,182,212,0.3)]">
-              <FontAwesomeIcon icon={faShieldAlt} className="text-3xl text-cyan-400" aria-hidden="true" />
-            </div>
-            <div>
-              <h1 id="privacy-heading" className="text-3xl md:text-4xl font-bold text-white mb-2">Privacy Policy</h1>
-              <p className="text-slate-400">Transparansi dan keamanan data Anda di AgungDev.</p>
-            </div>
-          </div>
-          
-          <div className="space-y-8 relative z-10">
-            <Section icon={faUserSecret} title="1. Informasi yang Dikumpulkan">
-              Kami mengumpulkan data dasar seperti Nama dan Email hanya ketika Anda menghubungi kami secara sukarela. Tidak ada pelacakan tersembunyi (hidden tracking) di situs ini.
-            </Section>
+      <section className="max-w-4xl mx-auto" aria-labelledby="privacy-heading">
+        <PageHeader
+          label={t("Privasi", "Privacy")}
+          title={t("Kebijakan Privasi", "Privacy Policy")}
+          subtitle={t(
+            "Informasi mengenai pengelolaan data dan keamanan kunjungan Anda di situs AgungDev.",
+            "Information regarding data handling and browsing security on AgungDev."
+          )}
+          headingId="privacy-heading"
+        />
 
-            <Section icon={faServer} title="2. Penggunaan Data">
-              Data digunakan secara eksklusif untuk analitik internal anonim guna meningkatkan performa situs dan untuk membalas pesan Anda. Kami tidak pernah menjual data ke pihak ketiga.
-            </Section>
+        <div className="enterprise-panel p-5 sm:p-8 space-y-5">
+          <PrivacySection icon={faUserSecret} title={t("1. Informasi yang Dikumpulkan", "1. Information Collected")}>
+            {t(
+              "Kami hanya menerima informasi dasar (seperti nama dan alamat email) apabila Anda menghubungi secara sukarela. Tidak ada pelacakan tersembunyi di situs ini.",
+              "We only receive basic details (such as your name and email address) when you reach out voluntarily. No hidden tracking is run on this site."
+            )}
+          </PrivacySection>
 
-            <Section icon={faLock} title="3. Keamanan Sistem">
-              Infrastruktur kami dilindungi dengan enkripsi SSL/TLS standar industri. Kami menerapkan protokol keamanan berlapis untuk memastikan integritas data tetap terjaga dari akses tidak sah.
-            </Section>
-          </div>
-          
-          <footer className="mt-12 pt-6 border-t border-white/10 flex justify-between items-center text-xs text-slate-500 font-mono">
-            <span>AgungDev Security Protocol</span>
-            <span>Last updated: {new Date().getFullYear()}</span>
+          <PrivacySection icon={faServer} title={t("2. Penggunaan Data", "2. Data Usage")}>
+            {t(
+              "Informasi digunakan secara khusus untuk menanggapi pertanyaan dan diskusi proyek Anda. Kami tidak menjual atau membagikan data pribadi ke pihak ketiga.",
+              "Information is used solely to reply to your inquiries and project discussions. Personal details are never sold or shared with third parties."
+            )}
+          </PrivacySection>
+
+          <PrivacySection icon={faLock} title={t("3. Keamanan Komunikasi", "3. Security")}>
+            {t(
+              "Koneksi situs dilindungi enkripsi HTTPS/TLS standar untuk menjaga kerahasiaan selama pertukaran data.",
+              "Connections are protected with standard HTTPS/TLS encryption to safeguard communication."
+            )}
+          </PrivacySection>
+
+          <footer className="pt-5 border-t border-white/[0.08] flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400">
+            <span>AgungDev</span>
+            <span>
+              {t("Diperbarui", "Updated")} {new Date().getFullYear()}
+            </span>
           </footer>
         </div>
       </section>
@@ -48,13 +64,21 @@ const Privacy = () => {
   );
 };
 
-const Section = ({ icon, title, children }: any) => (
-  <article className="bg-white/5 p-6 rounded-xl border border-white/5 hover:border-cyan-500/20 transition-colors">
-    <h2 className="flex items-center gap-3 text-lg font-bold text-white mb-3">
-        <FontAwesomeIcon icon={icon} className="text-cyan-500 text-sm" aria-hidden="true" />
-        {title}
+const PrivacySection = ({
+  icon,
+  title,
+  children,
+}: {
+  icon: IconDefinition;
+  title: string;
+  children: ReactNode;
+}) => (
+  <article className="bg-white/[0.03] p-5 rounded-xl border border-white/[0.07]">
+    <h2 className="flex items-center gap-3 text-base font-bold text-white mb-2">
+      <FontAwesomeIcon icon={icon} className="text-sky-300 text-sm" aria-hidden="true" />
+      {title}
     </h2>
-    <p className="text-slate-300 text-sm leading-relaxed pl-7">{children}</p>
+    <p className="text-slate-300 text-sm leading-relaxed pl-6">{children}</p>
   </article>
 );
 

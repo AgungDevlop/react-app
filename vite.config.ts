@@ -4,73 +4,124 @@ import { VitePWA } from "vite-plugin-pwa";
 import { resolve } from "path";
 import fs from "fs";
 
-const baseURL = "https://agungwandev.com";
+const baseURL = "https://www.agungwandev.com";
 
 const pages = [
   {
     path: "",
-    title: "AgungDev - Fullstack Developer & Android Enthusiast",
-    desc: "Portfolio Website AgungDev. Menjelajahi semesta kode untuk menciptakan solusi digital yang inovatif.",
+    title: "AgungDev — Web & Android Developer",
+    desc: "Portofolio Agung Putra (AgungDev) — Web & Android Developer dari Bali. Pengembang Game Reaper (com.gamereaper.id), platform web, dan kamar 3D interaktif.",
   },
   {
     path: "contact",
-    title: "Contact | AgungDev",
-    desc: "Hubungi AgungDev melalui WhatsApp, Email, GitHub, atau Instagram untuk kolaborasi.",
+    title: "Kontak | AgungDev",
+    desc: "Hubungi AgungDev melalui email, Instagram, atau TikTok @agungjsx untuk kolaborasi proyek.",
   },
   {
     path: "skills",
-    title: "Skills | AgungDev",
-    desc: "Arsip kemampuan teknis AgungDev: React, Flutter, Kotlin, Python, dan lainnya.",
+    title: "Keahlian | AgungDev",
+    desc: "Daftar keahlian teknis AgungDev di bidang Web, Android, Kotlin, TypeScript, React, dan Three.js.",
   },
   {
     path: "hobbies",
-    title: "Hobbies | AgungDev",
-    desc: "Minat dan hobi AgungDev diluar coding: Musik, Gaming, dan Olahraga.",
+    title: "Hobi | AgungDev",
+    desc: "Aktivitas dan minat AgungDev di luar pemrograman: eksperimen web, musik Lofi, gim kompetitif, dan calisthenics.",
   },
   {
     path: "projects",
-    title: "Projects | AgungDev",
-    desc: "Kumpulan proyek terbaik: Sub For Unlock, Viplay, Neon Magisk, dan aplikasi Android.",
+    title: "Proyek | AgungDev",
+    desc: "Daftar proyek rilis AgungDev: Game Reaper (com.gamereaper.id), Sub For Unlock, Viplay, Neon Magisk, dan utilitas Android.",
   },
   {
     path: "education",
-    title: "Education | AgungDev",
-    desc: "Perjalanan akademik AgungDev dari sekolah dasar hingga universitas.",
+    title: "Pendidikan | AgungDev",
+    desc: "Riwayat akademik AgungDev di INSTIKI Teknologi Informasi, Bali.",
   },
   {
     path: "testimonials",
-    title: "Testimonials | AgungDev",
-    desc: "Apa kata klien tentang hasil kerja dan kolaborasi dengan AgungDev.",
+    title: "Testimoni | AgungDev",
+    desc: "Ulasan klien dan kolaborator tentang hasil kerja bersama AgungDev.",
+  },
+  {
+    path: "room",
+    title: "Jelajahi Kamar 3D | AgungDev",
+    desc: "Jelajahi kamar 3D interaktif milik AgungDev secara 360 derajat dengan jadwal WITA, monitor Windows 11, dan kontrol lampu.",
   },
   {
     path: "privacy",
-    title: "Privacy Policy | AgungDev",
-    desc: "Kebijakan privasi dan transparansi data pengguna di AgungDev Portfolio.",
-  }
+    title: "Kebijakan Privasi | AgungDev",
+    desc: "Kebijakan privasi dan pengelolaan data pengunjung di situs AgungDev.",
+  },
 ];
 
+function applySeoToHtml(template: string, title: string, desc: string, fullURL: string): string {
+  const safeTitle = title.replace(/&/g, "&amp;");
+  const safeDesc = desc.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return template
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`)
+    .replace(/<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${safeDesc}" />`)
+    .replace(/<link\s+rel="canonical"[\s\S]*?\/>/, `<link rel="canonical" href="${fullURL}" />`)
+    .replace(/<meta\s+property="og:url"[\s\S]*?\/>/, `<meta property="og:url" content="${fullURL}" />`)
+    .replace(/<meta\s+property="og:title"[\s\S]*?\/>/, `<meta property="og:title" content="${safeTitle}" />`)
+    .replace(/<meta\s+property="og:description"[\s\S]*?\/>/, `<meta property="og:description" content="${safeDesc}" />`)
+    .replace(/<meta\s+name="twitter:url"[\s\S]*?\/>/, `<meta name="twitter:url" content="${fullURL}" />`)
+    .replace(/<meta\s+name="twitter:title"[\s\S]*?\/>/, `<meta name="twitter:title" content="${safeTitle}" />`)
+    .replace(/<meta\s+name="twitter:description"[\s\S]*?\/>/, `<meta name="twitter:description" content="${safeDesc}" />`);
+}
+
 export default defineConfig({
-  base: "/", 
+  base: "/",
+  build: {
+    target: "es2020",
+    sourcemap: false,
+    cssCodeSplit: true,
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom", "react-router-dom", "react-helmet-async"],
+          "vendor-three": ["three", "@react-three/fiber", "@react-three/drei"],
+          "vendor-icons": [
+            "@fortawesome/fontawesome-svg-core",
+            "@fortawesome/react-fontawesome",
+            "@fortawesome/free-solid-svg-icons",
+            "@fortawesome/free-brands-svg-icons",
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,json}"],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        globPatterns: ["**/*.{js,css,html,ico,svg,jpg,jpeg,webp,json,ttf}"],
+        globIgnores: [
+          "1772761792621.png",
+          "komang-sayang/**",
+          "uticans/**",
+          "audio/**",
+        ],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [
           /^\/sitemap\.xml$/,
           /^\/robots\.txt$/,
-          /^\/.*\/index\.html$/ 
-        ]
+          /^\/ads\.txt$/,
+          /^\/audio\//,
+          /^\/.*\/index\.html$/,
+        ],
       },
       manifest: {
         name: "AgungDev Portfolio",
         short_name: "AgungDev",
-        description: "Portfolio Website AgungDev",
-        theme_color: "#0f172a",
-        background_color: "#000000",
+        description: "AgungDev — Web & Android Developer Portfolio",
+        theme_color: "#03050a",
+        background_color: "#03050a",
         display: "standalone",
         scope: "/",
         start_url: "/",
@@ -79,60 +130,67 @@ export default defineConfig({
             src: "/icons/icon-192x192.png",
             sizes: "192x192",
             type: "image/png",
-            purpose: "maskable"
+            purpose: "maskable",
           },
           {
             src: "/icons/icon-512x512.png",
             sizes: "512x512",
             type: "image/png",
-            purpose: "any"
-          }
+            purpose: "any",
+          },
         ],
       },
     }),
     {
-      name: 'static-site-generator',
+      name: "static-site-generator",
       closeBundle: async () => {
-        const outDir = resolve(__dirname, 'dist');
+        const outDir = resolve(__dirname, "dist");
         if (!fs.existsSync(outDir)) return;
 
-        const template = fs.readFileSync(resolve(outDir, 'index.html'), 'utf-8');
+        const template = fs.readFileSync(resolve(outDir, "index.html"), "utf-8");
+        const today = new Date().toISOString().split("T")[0];
 
-        pages.forEach(page => {
-          let html = template;
-          const fullURL = page.path ? `${baseURL}/${page.path}` : baseURL;
-          
-          html = html.replace(/<!--__SEO_TITLE__-->/g, page.title)
-                     .replace(/<!--__SEO_DESCRIPTION__-->/g, page.desc)
-                     .replace(/<!--__SEO_URL__-->/g, fullURL);
+        pages.forEach((page) => {
+          const fullURL = page.path ? `${baseURL}/${page.path}` : `${baseURL}/`;
+          const html = applySeoToHtml(template, page.title, page.desc, fullURL);
 
           if (page.path === "") {
-            fs.writeFileSync(resolve(outDir, 'index.html'), html);
+            fs.writeFileSync(resolve(outDir, "index.html"), html);
+            fs.writeFileSync(resolve(outDir, "404.html"), html);
           } else {
             const routeDir = resolve(outDir, page.path);
-            if (!fs.existsSync(routeDir)) fs.mkdirSync(routeDir);
-            fs.writeFileSync(resolve(routeDir, 'index.html'), html);
+            if (!fs.existsSync(routeDir)) fs.mkdirSync(routeDir, { recursive: true });
+            fs.writeFileSync(resolve(routeDir, "index.html"), html);
           }
         });
 
-        fs.writeFileSync(resolve(outDir, '404.html'), template);
-
         const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  ${pages.map(page => `
-  <url>
-    <loc>${baseURL}${page.path ? '/' + page.path : ''}</loc>
+${pages
+  .map(
+    (page) => `  <url>
+    <loc>${page.path ? `${baseURL}/${page.path}` : `${baseURL}/`}</loc>
+    <lastmod>${today}</lastmod>
     <changefreq>${page.path === "" ? "daily" : "weekly"}</changefreq>
-    <priority>${page.path === "" ? "1.0" : "0.8"}</priority>
-  </url>`).join('')}
-</urlset>`;
+    <priority>${page.path === "" ? "1.0" : page.path === "room" || page.path === "projects" ? "0.9" : "0.8"}</priority>
+  </url>`
+  )
+  .join("\n")}
+</urlset>
+`;
 
-        fs.writeFileSync(resolve(outDir, 'sitemap.xml'), sitemap);
-        fs.writeFileSync(resolve(outDir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${baseURL}/sitemap.xml`);
-      }
-    }
+        fs.writeFileSync(resolve(outDir, "sitemap.xml"), sitemap);
+        fs.writeFileSync(
+          resolve(outDir, "robots.txt"),
+          `User-agent: *\nAllow: /\nSitemap: ${baseURL}/sitemap.xml\n`
+        );
+      },
+    },
   ],
   server: {
     host: true,
+    watch: {
+      ignored: ["**/Avatar/**", "**/*.mp4"],
+    },
   },
 });
